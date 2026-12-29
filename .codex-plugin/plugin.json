@@ -1,0 +1,41 @@
+{
+  "name": "rdk-hardware-agent",
+  "version": "1.0.0",
+  "description": "发现与连接 RDK，查询官方知识库，执行板端开发与 BPU 目标检测。",
+  "author": {
+    "name": "RDK Plugin Contributors"
+  },
+  "homepage": "https://github.com/xuguosheng110/rdk-plugin-codex",
+  "repository": "https://github.com/xuguosheng110/rdk-plugin-codex",
+  "license": "MIT",
+  "keywords": [
+    "rdk",
+    "mcp",
+    "hardware",
+    "bpu"
+  ],
+  "mcpServers": "./.mcp.json",
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "RDK Hardware",
+    "shortDescription": "发现与连接 RDK，查询官方知识库，执行板端开发与 BPU 目标检测。",
+    "longDescription": "发现与连接 RDK，查询官方知识库，执行板端开发与 BPU 目标检测。 支持串口诊断、SSH 转发、SFTP 与受保护的镜像校验。",
+    "developerName": "RDK Plugin Contributors",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Read",
+      "Write"
+    ],
+    "websiteURL": "https://github.com/xuguosheng110/rdk-plugin-codex",
+    "defaultPrompt": [
+      "检查连接与 BPU 指标",
+      "离线运行板载目标检测",
+      "检索 RDK 开发文档"
+    ],
+    "brandColor": "#087967",
+    "composerIcon": "./assets/icon.svg",
+    "logo": "./assets/icon.svg",
+    "screenshots": []
+  }
+}

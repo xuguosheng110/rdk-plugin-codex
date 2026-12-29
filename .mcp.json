@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "rdk-hardware": {
+      "command": "node",
+      "args": [
+        "${PLUGIN_ROOT}/server/rdk-hardware-mcp.mjs"
+      ]
+    },
+    "rdk-knowledge": {
+      "type": "http",
+      "url": "https://rdk.d-robotics.cc/mcp"
+    }
+  }
+}
