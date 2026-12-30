@@ -1,51 +1,64 @@
-# RDK Hardware for Codex
+# Codex 的 RDK 硬件插件
 
-Connect RDK boards over SSH or serial, inspect CPU and BPU metrics, transfer development files and run the first object detection example. The package embeds the local Node.js hardware server and connects separately to the public read-only RDK knowledge service. No board or camera is required to validate the package.
+在 Codex CLI 注册市场、四个技能、PreToolUse 和本地及远端两项 MCP。支持串口与 USB 网络发现、SSH 调试、指标采样、SFTP、回环转发、BPU 首次检测及受保护的介质校验。
 
-适用于 Node.js 22+，内置 [rdk-hardware-mcp](https://github.com/xuguosheng110/rdk-hardware-mcp/tree/b50df81ab00a0f0c48e4a831a2953c4876e7afc2) 的 ESM 单文件。硬件服务 rdk-hardware 使用 stdio 提供 11 个工具。rdk-knowledge 通过免密只读 Streamable HTTP 连接 https://rdk.d-robotics.cc/mcp ，基线 v0.4.1，提供 7 个工具。
+[下载 v1.0.0](https://github.com/xuguosheng110/rdk-plugin-codex/releases/tag/v1.0.0) · [rdk-hardware-mcp v1.0.0 基线](https://github.com/xuguosheng110/rdk-hardware-mcp/releases/tag/v1.0.0) · [官方只读知识服务](https://rdk.d-robotics.cc/mcp)
 
-## 本地连接
+本地 11 项工具，独立知识端 7 项。核心单文件 SHA256 为 `27f9c1400515895e7e89bd15ac5af1c169768e36157718ef3910a2073268e1b8`。
 
-macOS 和 Linux 串口需要 python3，同一文件描述符完成配置与采集。默认只读。仅确认控制台空闲且不在密码或引导界面时，省略 command 并传 wake:true 发送单个回车。检查 login_prompt 和 password_prompt。USB 的 ERR_USB_SUBNET_MISMATCH 仅指 IPv4，优先检查 IPv6 probes 并保留作用域。配置建议不会自动执行。
+[使用手册](docs/USER_GUIDE.md) · [应用开发与版本管理](docs/DEV_MANAGEMENT.md) · [变更记录](CHANGELOG.md) · [参与贡献](CONTRIBUTING.md) · [安全规则](SECURITY.md)
 
-## 安装与配置
+## 五分钟安装
 
-从本地仓库运行 `codex plugin marketplace add .`，或使用 `codex plugin marketplace add xuguosheng110/rdk-plugin-codex`。用 `codex plugin marketplace list` 确认 rdk-plugins，随后运行 `codex plugin add rdk-hardware-agent@rdk-plugins`，用 `codex plugin list --marketplace rdk-plugins` 和 `codex mcp list` 确认启用。仓库同时提供 .codex-plugin 和 .agents/plugins 两个市场入口。硬件 MCP 的 cwd 设为 `./`，宿主会按安装目录解析它。Node 参数相对此目录，只有 Hook 命令使用 `${PLUGIN_ROOT}`。[插件与 Hook](https://developers.openai.com/plugins/build/plugins) 需要受支持的桌面或 CLI 版本和用户信任。PreToolUse 的拒绝结果是 hookSpecificOutput.permissionDecision 为 deny。
+准备 Node.js >=22、对应宿主、Git、curl、shasum 及解包工具。macOS/Linux 串口需 Python 3。先备份目标配置和启用状态。已配置同名服务或市场时先核对来源，避免重复安装。在新终端选下面一条路径，成功后留在当前目录继续启用。
 
-### 手动配置对照
+### A · Release 下载与校验
 
-如果当前版本只支持 MCP，备份 `~/.codex/config.toml` 并仅补齐缺少的条目。将路径替换成实际绝对路径，不重复注册已启用的服务。手动 MCP 配置不加载插件 Hook、规则和技能。
+逐项核对 Release 说明中的 SHA256 和下列命令的 OK 结果，失败立即停下。
 
-```toml
-[mcp_servers.rdk-hardware]
-command = "node"
-args = ["<plugin-root>/server/rdk-hardware-mcp.mjs"]
-
-[mcp_servers.rdk-knowledge]
-url = "https://rdk.d-robotics.cc/mcp"
+```sh
+set -e
+mkdir rdk-plugin-codex-v1.0.0
+cd rdk-plugin-codex-v1.0.0
+url=https://github.com/xuguosheng110/rdk-plugin-codex/releases/download/v1.0.0
+for file in rdk-plugin-codex-v1.0.0.zip SHA256SUMS.txt; do
+  curl -fLsS "$url/$file" -o "$file"
+done
+shasum -a 256 -c SHA256SUMS.txt
+unzip -q rdk-plugin-codex-v1.0.0.zip
 ```
 
-技能正文提供最短操作顺序，各目录下 references/boards.md 给出型号、参数与故障分支。
+### B · 从 Git 标签安装
 
-## 验证与使用
+```sh
+git clone --branch v1.0.0 --depth 1 https://github.com/xuguosheng110/rdk-plugin-codex.git
+cd rdk-plugin-codex
+npm test
+```
 
-在仓库根目录运行 `npm test` 或 `node scripts/validate.mjs`。测试临时隔离 HOME，核对来源和摘要，启动随包服务并握手、列出 11 项工具、读取空配置、只读检查系统盘拦截。远端测试需要联网，会调用 tools/list 和 get_status 并核对版本与七个工具。测试输入中的危险命令只作为字符串传入检查器，不会执行。
+### 启用并验证
 
-首次使用先用 rdk-connect 限定 profiles 范围并核对板型，接着用 rdk-dev 获取指标。选择 rdk-first-run 的 offline 模式，确认真实 BPU 结果及标注图。相机使用须先取得许可，用完释放本次预览与转发。rdk-flash 涉及数据损失，按下方要求操作。
+```sh
+codex plugin marketplace add .
+codex plugin list --marketplace rdk-plugins --available
+codex plugin add rdk-hardware-agent@rdk-plugins
+codex plugin list --marketplace rdk-plugins
+codex mcp list
+```
+
+检查 `rdk-hardware-agent@rdk-plugins` 安装和启用状态，在受信任的新会话复核工具清单。`mcp list` 或市场可见本身不足以证明工具加载。
+
+Codex CLI 0.180.0 · 已安装并在 app-server 只读线程枚举 11+7，调用发现及 get_status。同名知识配置另按清单独立核实，未做模型推理。以上是已验证版本，不代表宿主最低要求。
+
+在根目录运行以下只读检查。第一行应输出 `11`，第二行联网成功时应列出 7 个工具和版本 `0.4.1`。进入新会话另查服务加载和四份技能 rdk-connect、rdk-dev、rdk-first-run、rdk-flash，详见手册。文件自检不能证明宿主已启用。
+
+```sh
+node --input-type=module -e "import {tools} from './server/rdk-hardware-mcp.mjs'; console.log(tools.length)"
+node server/rdk-hardware-mcp.mjs --knowledge-check
+```
 
 ## 安全与隐私
 
-宿主 Hook 会拦截缺少 confirm_token 的 rdk_flash_write_image，包括带命名空间的工具和 dry_run，因此普通插件会话不能发起首次申请。 首选只做 rdk_flash_list_targets。确需申请时，由用户在受信任的独立本地 MCP 客户端中启动 CORE.json 指向的原始核心入口，保持同一条 stdio 会话。不得由 Agent 自动改配宿主或关闭 Hook。先核对可移动介质、备份和独立来源的 SHA256，首次调用省略令牌、优先 dry_run。收到 ERR_CONFIRM_TOKEN_REQUIRED 后只展示磁盘、容量、摘要与操作，等待明确二次确认。获准后同一进程原参数加有效令牌重试，令牌有效期 90 秒且只能使用一次。真实写入需要另一次授权。禁止伪造、打印、跨进程传送令牌或用 shell 直接写盘。
+只处理已授权板卡。凭据仅通过环境引用，知识查询只用公开资料。未获拍摄许可请指定 `mode:offline`。刷写须人工二次确认，保留所有 Hook 和系统盘保护。X5 的 115200 已实测英文登录和密码提示，多串口及串口认证未测。USB IPv6 直连仅验证 TCP 22 可达，未认证。六块板经独立 SSH 路径做过 BPU 短测，USB 摄像头预览仅覆盖 X5、S100、S100P。未做 GUI 端到端、真实写盘、实机配网、Windows 或 Linux 开发机硬件验收。Claude 未在本机安装。
 
-只允许可信本地用户与授权板卡。危险命令检查不能替代人工审查。登录口令只使用环境引用。硬件数据在本地及指定设备处理，知识服务接收查询内容，切勿提交内部资料、日志、照片、密钥或个人信息。日志、缓存、主机指纹及本地配置的管理见 [SECURITY.md](SECURITY.md)。本插件不提供远端数据保留保证。
-
-## 排错和兼容性
-
-- 工具缺失时检查宿主支持的插件格式、启用状态、插件目录、Node 版本和 PATH。宿主可能为工具加命名空间。
-- SSH 先区分端口连通、认证和板型匹配。指纹发生变化时停止并独立核对。BPU 不可用时检查驱动、Python 和板载匹配模型。
-- 远端失败时检查 HTTPS、代理和服务版本。版本变化需复核 schema 后再更新。离线不影响本地硬件服务。
-- 面向 macOS arm64、Windows x64、Linux x64 与 Linux ARM64。验证环境为 macOS arm64，未覆盖其他宿主系统、桌面端全流程、真实刷写或本轮实板操作。
-
-## 核心同步与许可
-
-在同级准备 CORE.json 锁定提交的核心仓，运行 `node scripts/sync-core.mjs`，也可向脚本传入核心仓路径。脚本先核对 Git 提交、产物与许可摘要，再复制并逐字节复查。插件代码遵循 [MIT](LICENSE)，随附组件保留 [第三方声明](THIRD_PARTY_NOTICES.md)。
+分发时保留[第三方声明](THIRD_PARTY_NOTICES.md)。
