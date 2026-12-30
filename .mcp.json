@@ -3,8 +3,9 @@
     "rdk-hardware": {
       "command": "node",
       "args": [
-        "${PLUGIN_ROOT}/server/rdk-hardware-mcp.mjs"
-      ]
+        "./server/rdk-hardware-mcp.mjs"
+      ],
+      "cwd": "./"
     },
     "rdk-knowledge": {
       "type": "http",

@@ -44,8 +44,8 @@ function fields(obj, keys) {
   for (const k of keys.split(' ')) assert(obj[k], k)
 }
 test('Pinned byte-for-byte core and notices', () => {
-  assert.equal(core.commit, 'db02f54d226fe73ac925d6d3939b852940f24c33')
-  assert.equal(core.sha256, '239ddbde02963feab2d0ec29f99e5104de092dfd61e07bcf7389aab7330c4da9')
+  assert.equal(core.commit, 'b50df81ab00a0f0c48e4a831a2953c4876e7afc2')
+  assert.equal(core.sha256, '27f9c1400515895e7e89bd15ac5af1c169768e36157718ef3910a2073268e1b8')
   for (const [file, source, expected] of [
     [entry, core.source, core.sha256],
     ['THIRD_PARTY_NOTICES.md', 'THIRD_PARTY_NOTICES.md', core.noticesSha256],
@@ -105,8 +105,9 @@ test('License, safety documentation and four workflows', () => {
   test('Dual MCP configuration and exact root expansion', () => {
     assert.equal(Object.keys(config).length, 2)
     assert.equal(hardware.command, 'node')
-    assert.deepEqual(hardware.args, ['$' + '{' + rootVar + '}/' + core.entry])
-    assert.equal(resolve(expand(hardware.args[0])), entry)
+    assert.equal(hardware.cwd, './')
+    assert.deepEqual(hardware.args, ['./' + core.entry])
+    assert.equal(resolve(hardware.cwd,hardware.args[0]), entry)
     assert.equal(knowledgeServer.type, 'http')
     assert.equal(endpoint, remote)
   })
@@ -147,7 +148,7 @@ test('License, safety documentation and four workflows', () => {
     })
 }
 test('Configured stdio initialize, eleven tools, read-only call and system disk rejection', async () => {
-  const client = new Stdio(expand(hardware.args[0]), 12000, hardware?.command)
+  const client = new Stdio(hardware.args[0], 12000, hardware.command, resolve(hardware.cwd))
   try {
     const info = await client.start()
     assert.equal(info.serverInfo.name, 'rdk-hardware-mcp')

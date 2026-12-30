@@ -4,10 +4,11 @@ import { once } from 'node:events'
 
 // Correlate concurrent requests and keep one core process for connection and job handles.
 export class Stdio {
-  constructor(entry, timeout = 90000, command = process.execPath) {
+  constructor(entry, timeout = 90000, command = process.execPath, cwd = undefined) {
     this.entry = entry
     this.timeout = timeout
     this.command = command
+    this.cwd = cwd
     this.pending = new Map()
     this.sequence = 0
   }
@@ -15,6 +16,7 @@ export class Stdio {
     if (this.closed) throw Error('MCP disposed')
     if (this.ready) return this.ready
     const proc = (this.child = spawn(this.command, [this.entry], {
+      cwd: this.cwd,
       stdio: ['pipe', 'pipe', 'ignore'],
       windowsHide: true,
     }))
